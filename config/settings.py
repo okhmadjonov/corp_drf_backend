@@ -42,6 +42,10 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
 
 
 INSTALLED_APPS = [
+    # birinchi turishi shart: uning `runserver` buyrug'i (odatiy port 8001)
+    # staticfiles'nikidan ustun bo'lishi uchun
+    "apps.core",
+
     # Django admin/sessions kerak emas: o'z admin panelimiz (corp_admin) bor
     "django.contrib.auth",          # parol hash, AbstractBaseUser uchun
     "django.contrib.contenttypes",
@@ -52,7 +56,6 @@ INSTALLED_APPS = [
     "drf_spectacular",
 
     # o'z ilovalarimiz (modeli borlari; catalog/uploads/users faqat view'lar)
-    "apps.core",
     "apps.accounts",
     "apps.categories",
     "apps.clothes",
