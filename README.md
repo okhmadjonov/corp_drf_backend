@@ -4,9 +4,16 @@ Onlayn kiyim katalogining API'si: tayyor kiyimlar va kiyim patternlari (andozala
 Buyurtma va to'lov yo'q — faqat katalog.
 
 `corp_backend` (FastAPI) ning Django REST Framework'dagi to'liq nusxasi. **API bir xil**
-(yo'llar, JSON formati, xato formati, cookie'lar), shuning uchun `corp_admin` (port 5000)
-va `corp_front` (port 3000) hech o'zgarishsiz ishlaydi — faqat qaysi backend 8000-portda
-ishlayotgani farq qiladi.
+(yo'llar, JSON formati, xato formati, cookie'lar), shuning uchun `corp_admin` va `corp_front`
+kodi o'zgarmaydi.
+
+| Ilova | Port |
+|---|---|
+| corp_drf_backend (API) | **8001** |
+| corp_front (sayt) | 8000 |
+| corp_admin | 5000 |
+
+Ikkala frontning `.env` faylida: `VITE_API_URL=http://localhost:8001`.
 
 ## Texnologiyalar
 Django 6 · Django REST Framework · PostgreSQL (psycopg 3) · PyJWT · Pillow · drf-spectacular · pytest-django
@@ -21,7 +28,7 @@ pip install -r requirements-dev.txt
 copy .env.example .env               # DATABASE_URL, SECRET_KEY, SUPERADMIN_* ni to'ldiring
 python manage.py migrate
 python manage.py seed                # rollar, jinslar, fasllar, super admin
-python manage.py runserver 8000      # http://localhost:8000/docs
+python manage.py runserver 8001      # http://localhost:8001/docs
 ```
 
 `DATABASE_URL` formati: `postgres://postgres:PAROL@localhost:5432/corp_drf_db`.

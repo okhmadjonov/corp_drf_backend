@@ -6,8 +6,9 @@ Onlayn kiyim do'koni: tayyor kiyimlar va kiyim patternlari (lekalo/chizma). Buyu
 - corp_drf_backend: Django 6 + DRF + PostgreSQL (psycopg 3), pip + requirements.txt. `corp_backend` (FastAPI) ning to'liq nusxasi
 - corp_backend: xuddi shu API, FastAPI'da (eski, solishtirish uchun manba)
 - corp_admin: Vite + React + TypeScript + React Router + React Query + axios (port 5000)
-- corp_front: xuddi shu stack (port 3000)
-- Ikkala front `VITE_API_URL=http://localhost:8000` ga ulanadi: 8000-portda qaysi backend ishlasa, o'sha ishlaydi
+- corp_front: xuddi shu stack (port 8000)
+- Portlar: DRF backend **8001** (`python manage.py runserver 8001`), sayt 8000, admin 5000.
+  Ikkala front `VITE_API_URL=http://localhost:8001` ga ulanadi; `CORS_ALLOWED_ORIGINS` = localhost:8000 va :5000
 
 ## Backend arxitekturasi
 config/{settings,urls}.py — `.env` (python-dotenv + `env_str/env_int/env_bool/env_list`), DB (dj-database-url, `postgres://...`)
@@ -41,7 +42,7 @@ Modeli bor ilovalar `INSTALLED_APPS` da; catalog/uploads/users faqat view.
 - Seed: `python manage.py seed` (qayta ishga tushirish xavfsiz)
 - Yetim fayllarni tozalash: `python manage.py cleanup_uploads` (ko'rish), `--delete` (o'chirish); eski rasmlarga thumbnail: `python manage.py make_thumbs`
 - Testlar: `pytest` (pytest-django, alohida `test_<db>` bazasi, seed sessiyada bir marta); yangi funksiyaga test yozilsin
-- Swagger: http://localhost:8000/docs (drf-spectacular); yangi view'ga `@extend_schema(tags=[...], request=..., responses=...)`
+- Swagger: http://localhost:8001/docs (drf-spectacular); yangi view'ga `@extend_schema(tags=[...], request=..., responses=...)`
 
 ## Muloqot
 - Javoblar o'zbek tilida, qadamma-qadam, qisqa
