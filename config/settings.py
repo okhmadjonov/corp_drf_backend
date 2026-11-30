@@ -51,10 +51,13 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
 
-    # o'z ilovalarimiz keyingi qadamlarda shu yerga qo'shiladi
-    # o'z ilovalarimiz
+    # o'z ilovalarimiz (modeli borlari; catalog/uploads/users faqat view'lar)
     "apps.core",
     "apps.accounts",
+    "apps.categories",
+    "apps.clothes",
+    "apps.patterns",
+    "apps.favorites",
 ]
 
 MIDDLEWARE = [
@@ -81,11 +84,13 @@ DATABASES = {"default": dj_database_url.parse(
     env_str("DATABASE_URL"), conn_max_age=60)}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# 3-qadamda yoqamiz (accounts.User yaratilgandan keyin):
 AUTH_USER_MODEL = "accounts.User"
 
+# Django'ning login backend'ini ishlatmaymiz (o'z JWT'imiz bor).
+# login esa faqat tiriklar orasida unique (partial) -> W004 ogohlantirishi o'chiriladi.
 AUTHENTICATION_BACKENDS = []
 SILENCED_SYSTEM_CHECKS = ["auth.W004"]
+
 # --- Til / vaqt ---
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Tashkent"
@@ -125,7 +130,6 @@ CORS_ALLOW_HEADERS = (*default_headers, "x-app")    # X-App: admin | site
 
 # --- DRF ---
 REST_FRAMEWORK = {
-    # 4-qadamda o'z JWT autentifikatsiyamizni qo'shamiz
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
@@ -136,11 +140,14 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Corp Backend (DRF)",
     "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,     # /openapi.json ning o'zi ro'yxatda ko'rinmasin
+    "COMPONENT_SPLIT_REQUEST": True,   # so'rov va javob sxemalari alohida
 }
 
 

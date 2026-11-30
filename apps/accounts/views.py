@@ -6,6 +6,7 @@ qarab ajralmaydi — shu sabab har ilova `X-App` sarlavhasini yuboradi va o'z
 nomli cookie'sini oladi: admin -> corp_admin_rt, sayt -> corp_site_rt.
 """
 from django.conf import settings
+from django.db import transaction
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
@@ -106,12 +107,13 @@ class RegisterView(CookieAuthView):
         data = validate(RegisterSerializer, request.data)
         if User.objects.filter(login=data["login"]).exists():
             raise Conflict("Bu login band")
-        user = User.objects.create_user(
-            login=data["login"],
-            password=data["password"],
-            full_name=data["full_name"],
-            role=Role.objects.get(name="user"),
-        )
+        with transaction.atomic():  # bir vaqtda ikki so'rov -> IntegrityError -> 409
+            user = User.objects.create_user(
+                login=data["login"],
+                password=data["password"],
+                full_name=data["full_name"],
+                role=Role.objects.get(name="user"),
+            )
         return start_session(request, user, status.HTTP_201_CREATED)
 
 

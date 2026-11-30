@@ -16,11 +16,16 @@ def unique_alive(*fields: str) -> UniqueConstraint:
     )
 
 
+def soft_delete_all(queryset: models.QuerySet, user=None) -> int:
+    """Bir nechta qatorni birdaniga o'chirish (FastAPI'dagi soft_delete_children).
+    Masalan: soft_delete_all(item.variants.all(), user)"""
+    now = timezone.now()
+    return queryset.update(is_deleted=True, deleted_at=now, deleted_by=user, updated_at=now)
+
+
 class SoftDeleteQuerySet(models.QuerySet):
     def soft_delete(self, user=None) -> int:
-        """Bir nechta qatorni birdaniga o'chirish (FastAPI'dagi soft_delete_children)."""
-        now = timezone.now()
-        return self.update(is_deleted=True, deleted_at=now, deleted_by=user, updated_at=now)
+        return soft_delete_all(self, user)
 
 
 class AliveManager(models.Manager):
