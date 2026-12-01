@@ -65,7 +65,10 @@ def clear_refresh_cookie(response: Response, request) -> None:
 
 
 def client_info(request) -> tuple[str | None, str | None]:
-    return request.headers.get("User-Agent"), request.META.get("REMOTE_ADDR")
+    ip = request.META.get("REMOTE_ADDR")
+    if settings.BEHIND_PROXY:  # Nginx orqasida REMOTE_ADDR har doim 127.0.0.1
+        ip = request.headers.get("X-Real-IP") or ip
+    return request.headers.get("User-Agent"), ip
 
 
 def start_session(request, user: User, status_code: int = status.HTTP_200_OK) -> Response:

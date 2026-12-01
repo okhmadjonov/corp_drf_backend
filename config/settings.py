@@ -102,15 +102,13 @@ USE_TZ = True
 
 
 # --- URL ---
-# FastAPI yo'llari "/" bilan tugamaydi (/auth/login, /admin/clothes) -> bir xil qoldiramiz
 APPEND_SLASH = False
 
 
 # --- Static / media ---
 STATIC_URL = "static/"
 UPLOAD_DIR = BASE_DIR / env_str("UPLOAD_DIR", "uploads")
-MEDIA_ROOT = UPLOAD_DIR / "public"      # rasmlar: ochiq, /media orqali
-# PDF: yopiq, faqat admin endpoint orqali
+MEDIA_ROOT = UPLOAD_DIR / "public"     
 PRIVATE_ROOT = UPLOAD_DIR / "private"
 MEDIA_URL = "/media/"
 
@@ -123,7 +121,6 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = (MAX_PDF_MB + 1) * 1024 * 1024
 CORS_ALLOWED_ORIGINS = env_list(
     "CORS_ORIGINS",
     [
-        # sayt: 8000, admin: 5000 (backend o'zi 8001 da)
         "http://localhost:8000", "http://localhost:5000",
         "http://127.0.0.1:8000", "http://127.0.0.1:5000",
     ],
@@ -150,12 +147,11 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Corp Backend (DRF)",
     "VERSION": "1.0.0",
-    "SERVE_INCLUDE_SCHEMA": False,     # /openapi.json ning o'zi ro'yxatda ko'rinmasin
-    "COMPONENT_SPLIT_REQUEST": True,   # so'rov va javob sxemalari alohida
+    "SERVE_INCLUDE_SCHEMA": False,   
+    "COMPONENT_SPLIT_REQUEST": True,   
 }
 
 
-# --- JWT / auth (o'zimizniki) ---
 JWT_ALGORITHM = env_str("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_LIFETIME = timedelta(
     minutes=env_int("ACCESS_TOKEN_EXPIRE_MINUTES", 15))
@@ -164,6 +160,11 @@ REFRESH_TOKEN_LIFETIME = timedelta(
 REFRESH_GRACE_SECONDS = 30
 
 COOKIE_SECURE = env_bool("COOKIE_SECURE")
+
+
+BEHIND_PROXY = env_bool("BEHIND_PROXY")
+if BEHIND_PROXY:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 COOKIE_SAMESITE = env_str("COOKIE_SAMESITE", "Lax")
 
 SUPERADMIN_LOGIN = env_str("SUPERADMIN_LOGIN")
