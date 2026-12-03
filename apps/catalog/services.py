@@ -1,7 +1,7 @@
-from django.db.models import F, Prefetch
+from django.db.models import Exists, F, OuterRef, Prefetch
 from rest_framework.exceptions import NotFound
 
-from apps.clothes.models import Clothes
+from apps.clothes.models import Clothes, ClothesImage
 from apps.patterns.models import Pattern, PatternFile
 
 
@@ -22,6 +22,15 @@ def pattern_cards():
     )
 
 
+def _has_image(model):
+    """Rasmi bor mahsulotlar: kiyimda tirik rasm, patternda tirik preview rasm."""
+    if model is Clothes:
+        return Exists(ClothesImage.objects.filter(clothes=OuterRef("pk")))
+    return Exists(
+        PatternFile.objects.filter(pattern=OuterRef("pk"), kind="preview", file_type="image")
+    )
+
+
 def apply_filters(qs, params: dict):
     if params.get("gender_id"):
         qs = qs.filter(gender_id=params["gender_id"])
@@ -29,6 +38,8 @@ def apply_filters(qs, params: dict):
         qs = qs.filter(season_id=params["season_id"])
     if params.get("q"):
         qs = qs.filter(name__icontains=params["q"])  # % va _ escape qilinadi
+    if params.get("with_image"):
+        qs = qs.filter(_has_image(qs.model))
     if params.get("tag"):
         # bitta filter() ichida: o'sha tegning o'zi tirik bo'lishi shart
         qs = qs.filter(tags__slug=params["tag"], tags__is_deleted=False)
@@ -52,7 +63,9 @@ def clothes_detail(slug: str) -> Clothes:
         Clothes.objects.select_related("gender", "season")
         .prefetch_related(
             "tags", "variants", "images",
-            Prefetch("patterns", queryset=Pattern.objects.filter(is_active=True)),
+            # fayllar: preview rasm va "yuklab olinadigan fayl bormi" uchun (URL'lari chiqmaydi)
+            Prefetch("patterns", queryset=Pattern.objects.filter(is_active=True)
+                     .prefetch_related("files")),
         )
     )
     return _open(qs, slug, "Kiyim")

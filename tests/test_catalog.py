@@ -119,10 +119,9 @@ def test_tag_filter_ignores_deleted_tag(client, admin, make_clothes):
     assert client.get("/clothes?tag=yozgi").json()["total"] == 1
 
 
-def test_detail_requires_login_and_counts_views(client, user, make_clothes):
+def test_detail_is_public_and_counts_views(client, user, make_clothes):
     c = make_clothes(name="Ko'ylak")
-    assert client.get(f"/clothes/{c['slug']}").status_code == 401
-    client.get(f"/clothes/{c['slug']}", headers=user)
+    assert client.get(f"/clothes/{c['slug']}").status_code == 200  # mehmon ham ko'radi
     detail = client.get(f"/clothes/{c['slug']}", headers=user).json()
     assert detail["views_count"] == 2
 
@@ -165,6 +164,7 @@ def test_pattern_detail_hides_download_files(client, admin, user, make_pattern):
                 {"url": pdf["url"], "kind": "download", "file_type": "pdf"}, headers=admin)
     detail = client.get(f"/patterns/{p['slug']}", headers=user).json()
     assert [f["kind"] for f in detail["files"]] == ["preview"]
+    assert detail["has_download"] is True
     card = client.get("/patterns").json()["items"][0]
     assert card["preview_image"] == img["url"] and card["price"] == "50000.00"
 
@@ -189,3 +189,25 @@ def test_favorites_flow(client, admin, user, make_clothes, make_pattern):
     assert client.delete(f"/favorites/patterns/{p['id']}", headers=user).status_code == 204
     assert client.get("/favorites", headers=user).json()["pattern_ids"] == []
     assert client.get("/favorites").status_code == 401
+
+
+def test_with_image_filter_and_clothes_patterns_have_preview(client, admin, make_clothes, make_pattern):
+    p = make_pattern()
+    img = upload(client, admin, image_bytes())
+    pdf = upload(client, admin, b"%PDF-1.4 test", "a.pdf")
+    client.post(f"/admin/patterns/{p['id']}/files",
+                {"url": img["url"], "kind": "preview", "file_type": "image"}, headers=admin)
+    client.post(f"/admin/patterns/{p['id']}/files",
+                {"url": pdf["url"], "kind": "download", "file_type": "pdf"}, headers=admin)
+    with_img = make_clothes(name="Rasmli", pattern_ids=[p["id"]])
+    make_clothes(name="Rasmsiz")
+    client.post(f"/admin/clothes/{with_img['id']}/images", {"url": img["url"]}, headers=admin)
+
+    assert client.get("/clothes").json()["total"] == 2
+    page = client.get("/clothes?with_image=true").json()
+    assert [c["name"] for c in page["items"]] == ["Rasmli"]
+    assert client.get("/patterns?with_image=true").json()["total"] == 1
+
+    pattern = client.get(f"/clothes/{with_img['slug']}").json()["patterns"][0]
+    assert pattern["preview_image"] == img["url"] and pattern["has_download"] is True
+    assert "files" not in pattern  # yopiq PDF URL'i chiqmaydi

@@ -24,6 +24,7 @@ urlpatterns = [
     path("", include("apps.categories.urls")),     # /genders, /seasons, /tags
     path("", include("apps.catalog.urls")),        # /clothes, /patterns (sayt)
     path("", include("apps.favorites.urls")),      # /favorites
+    path("", include("apps.downloads.urls")),      # /download-requests, /admin/download-requests
     path("", include("apps.clothes.urls")),        # /admin/clothes
     path("", include("apps.patterns.urls")),       # /admin/patterns
     path("", include("apps.uploads.urls")),        # /admin/uploads

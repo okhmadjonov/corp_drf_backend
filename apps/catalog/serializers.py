@@ -5,7 +5,7 @@ from apps.categories.serializers import GenderSerializer, SeasonSerializer, TagS
 from apps.clothes.models import Clothes
 from apps.clothes.serializers import ClothesSerializer
 from apps.core.storage import thumb_url
-from apps.patterns.models import Pattern
+from apps.patterns.models import Pattern, PatternFile
 from apps.patterns.serializers import ClothesBriefSerializer, FileSerializer
 
 
@@ -22,6 +22,9 @@ class CatalogParams(serializers.Serializer):
     q = serializers.CharField(required=False, allow_blank=True)
     tag = serializers.CharField(required=False, allow_blank=True, help_text="teg slug")
     sort = serializers.ChoiceField(choices=["new", "popular"], default="new")
+    with_image = serializers.BooleanField(
+        required=False, default=False, help_text="faqat rasmi bor mahsulotlar (bosh sahifa lentasi)"
+    )
 
 
 class ClothesCardSerializer(serializers.ModelSerializer):
@@ -55,6 +58,13 @@ class ClothesCardSerializer(serializers.ModelSerializer):
         return str(min(prices)) if prices else None  # Decimal -> "100000.00"
 
 
+def _preview_file(obj: Pattern):
+    """Patternning asosiy preview rasmi (prefetch qilingan files'dan)."""
+    previews = [f for f in obj.files.all() if f.kind == "preview" and f.file_type == "image"]
+    previews = _sorted_images(previews)
+    return previews[0] if previews else None
+
+
 class PatternCardSerializer(serializers.ModelSerializer):
     gender = GenderSerializer()
     season = SeasonSerializer()
@@ -69,9 +79,7 @@ class PatternCardSerializer(serializers.ModelSerializer):
         ]
 
     def _preview(self, obj: Pattern):
-        previews = [f for f in obj.files.all() if f.kind == "preview" and f.file_type == "image"]
-        previews = _sorted_images(previews)
-        return previews[0] if previews else None
+        return _preview_file(obj)
 
     def get_preview_image(self, obj: Pattern) -> str | None:
         preview = self._preview(obj)
@@ -82,8 +90,35 @@ class PatternCardSerializer(serializers.ModelSerializer):
         return thumb_url(preview.url) if preview else None
 
 
+class ClothesPatternSerializer(serializers.ModelSerializer):
+    """Kiyim sahifasida yonida chiqadigan pattern: rasmi, narxi va yuklab olinadigan fayli bormi.
+    Fayllarning o'zi (URL'lari) bu yerda hech qachon chiqmaydi."""
+
+    preview_image = serializers.SerializerMethodField()
+    preview_thumb = serializers.SerializerMethodField()
+    has_download = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Pattern
+        fields = ["id", "name", "slug", "price", "preview_image", "preview_thumb", "has_download"]
+
+    def get_preview_image(self, obj: Pattern) -> str | None:
+        preview = _preview_file(obj)
+        return preview.url if preview else None
+
+    def get_preview_thumb(self, obj: Pattern) -> str | None:
+        preview = _preview_file(obj)
+        return thumb_url(preview.url) if preview else None
+
+    def get_has_download(self, obj: Pattern) -> bool:
+        return any(f.kind == "download" for f in obj.files.all())
+
+
 class ClothesDetailSerializer(ClothesSerializer):
-    """Admin javobi bilan bir xil; nofaol patternlar queryset'da (Prefetch) yashiriladi."""
+    """Admin javobi bilan bir xil, faqat patternlar rasm va narxi bilan;
+    nofaol patternlar queryset'da (Prefetch) yashiriladi."""
+
+    patterns = ClothesPatternSerializer(many=True)
 
 
 class PatternDetailSerializer(serializers.ModelSerializer):
@@ -94,10 +129,15 @@ class PatternDetailSerializer(serializers.ModelSerializer):
     tags = TagSerializer(many=True)
     files = FileSerializer(many=True)
     clothes = ClothesBriefSerializer(many=True)
+    has_download = serializers.SerializerMethodField()
 
     class Meta:
         model = Pattern
         fields = [
             "id", "name", "slug", "description", "brand", "material", "price", "views_count",
-            "gender", "season", "tags", "files", "clothes",
+            "gender", "season", "tags", "files", "clothes", "has_download",
         ]
+
+    def get_has_download(self, obj: Pattern) -> bool:
+        # files'da faqat preview'lar prefetch qilingan -> alohida tekshiriladi
+        return PatternFile.objects.filter(pattern_id=obj.id, kind="download").exists()

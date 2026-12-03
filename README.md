@@ -65,6 +65,7 @@ apps/clothes/    Clothes, ClothingVariant, ClothesImage       -> /admin/clothes
 apps/patterns/   Pattern, PatternFile                         -> /admin/patterns
 apps/catalog/    ommaviy katalog (modelsiz)                    -> /clothes /patterns
 apps/favorites/  FavoriteClothes, FavoritePattern             -> /favorites
+apps/downloads/  DownloadRequest (PDF uchun admin ruxsati)    -> /download-requests, /admin/download-requests
 apps/uploads/    fayl yuklash (modelsiz)                       -> /admin/uploads
 apps/users/      foydalanuvchilarni boshqarish (super_admin)   -> /admin/users
 tests/           pytest-django
@@ -82,7 +83,9 @@ Har modulda: `models.py` → `serializers.py` (so'rov `*InSerializer` va javob) 
 - **Ishlatilayotgan** jins/fasl/tegni o'chirib bo'lmaydi — `409`.
 - **Rollar**: `super_admin` (hammasi), `operator` (katalog), `user` (sayt).
   Ro'yxatdan o'tgan har kim `user` bo'ladi.
-- **Mehmon** ro'yxatlarni ko'radi; batafsil sahifa uchun login kerak (`views_count` atomik oshadi).
+- **Mehmon** ro'yxatlarni ham, batafsil sahifani ham ko'radi (`views_count` atomik oshadi).
+- **Yuklab olish**: pattern PDF'ini olish uchun foydalanuvchi so'rov yuboradi, admin ruxsat beradi
+  (shu pattern uchun doimiy) yoki rad etadi. Fayl faqat ruxsatdan keyin beriladi.
 - **Fayllar**: rasmlar `/media` orqali ochiq (+ `/media/thumbs/` da 480px WEBP nusxa);
   PDF'lar yopiq, faqat admin `GET /admin/patterns/{id}/files/{file_id}/content` orqali ko'radi.
   Rasm/fayl `url` faqat `/admin/uploads` bergan formatda qabul qilinadi.
